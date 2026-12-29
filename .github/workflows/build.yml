@@ -1,4 +1,4 @@
-name: Build Landscape APK
+name: Build APKs
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -9,9 +9,21 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: unzip -o LandscapeLock.zip -d src
-      - run: gradle -p src assembleDebug
+      - name: Extract and build every zip
+        run: |
+          shopt -s nullglob
+          mkdir apks
+          for zip in *.zip; do
+            name="${zip%.zip}"
+            unzip -oq "$zip" -d "src/$name"
+            if [ -f "src/$name/settings.gradle" ]; then
+              gradle -p "src/$name" assembleDebug
+              cp "src/$name/app/build/outputs/apk/debug/app-debug.apk" "apks/$name.apk"
+            else
+              echo "Skipped $zip: no settings.gradle at its top level"
+            fi
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: LandscapeLock-apk
-          path: src/app/build/outputs/apk/debug/app-debug.apk
+          name: APKs
+          path: apks/*.apk
