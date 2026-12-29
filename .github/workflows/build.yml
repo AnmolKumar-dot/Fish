@@ -12,7 +12,7 @@ jobs:
       - name: Extract and build every zip
         run: |
           shopt -s nullglob
-          mkdir apks
+          mkdir -p apks src
           for zip in *.zip; do
             name="${zip%.zip}"
             unzip -oq "$zip" -d "src/$name"
